@@ -51,14 +51,24 @@ def inspect(data, stock):
     return sha256(program).hexdigest()
 
 
+def baseline_script(folder):
+    # Keep the known r2 fixtures independent of later shared edits.
+    script = folder / 'build_xr_update.py'
+    shutil.copyfile(HERE / script.name, script)
+    (folder / 'docs').mkdir()
+    (folder / 'docs/patches.json').write_text('[]', encoding='utf-8')
+    return script
+
+
 def exercise(folder, stock):
+    script = baseline_script(folder)
     source = folder / 'fanx2.bin'
     source.write_bytes(stock)
     out, alt, extra = (folder / name for name in ('fanx.bin', 'test-only.bin', 'extra.json'))
 
     def run(*args, reject=False, optimize=False):
         cmd = [sys.executable, '-B'] + (['-O'] if optimize else [])
-        cmd += [str(HERE / 'build_xr_update.py'), source.name, str(HERE / 'v300.patch'), *args]
+        cmd += [str(script), source.name, str(HERE / 'v300.patch'), *args]
         r = subprocess.run(cmd, cwd=folder, capture_output=True, text=True)
         check((r.returncode != 0) == reject, (cmd, r.returncode, r.stdout[-700:], r.stderr[-700:]))
         check('Traceback' not in r.stderr, r.stderr[-700:])
@@ -106,8 +116,7 @@ def exercise(folder, stock):
 
 def auto(folder, stock):
     folder.mkdir()
-    script = folder / 'build_xr_update.py'
-    shutil.copyfile(HERE / script.name, script)
+    script = baseline_script(folder)
     source = folder / 'fanx2.bin'
     source.write_bytes(stock)
     output = folder / 'fanx.bin'

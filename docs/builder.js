@@ -1,5 +1,5 @@
 "use strict";
-// Only the unedited r2 release is accepted. Every intermediate is hash-checked.
+// Verify the complete r2 release before applying shared edits.
 const size = 11705607, flatSize = 9400692, packedSize = 0x450000;
 const sourceHash = 'a7c684c8de7431155779356be9907b925992d133c798512e2f50b01d063402ef';
 const patchHash = 'fd427e36034cd8c61d97076b5138d676bbe525438450de43d3bcdf21683a3642';
@@ -11,11 +11,14 @@ async function hash(bytes) {
 function check(ok, message = 'Verification failed. No update was created.') {
   if (!ok) throw new Error(message);
 }
-function checksum(bytes, step) {
+function sum16(bytes, step) {
   let sum = 0;
   for (let i=0; i<bytes.length-2; i+=step)
     sum += step===1 ? bytes[i] : bytes[i]*256 + bytes[i+1];
-  new DataView(bytes.buffer,bytes.byteOffset).setUint16(bytes.length-2,sum & 65535);
+  return sum & 65535;
+}
+function checksum(bytes, step) {
+  new DataView(bytes.buffer,bytes.byteOffset).setUint16(bytes.length-2,sum16(bytes,step));
 }
 // Replay the stock LZ98L016 tokens twice. On the second pass, retain a
 // reference only if the patched window still produces the required bytes.
@@ -66,9 +69,39 @@ function replay(template, raw, forced) {
   }
   return out;
 }
-async function build(stock, patch, report=()=>{}) {
-  check(stock.length===size && await hash(stock)===sourceHash,
-    'This file does not match the original Fantom-XR 2.02 fanx2.bin.');
+const wrongInput = 'This is not the correct Fantom-XR v2.02 update file.';
+
+function applyEdits(raw, rows) {
+  check(Array.isArray(rows), 'Expected an array in patches.json.');
+  const changes = rows.map((row,index) => {
+    const label = 'Shared edit ' + (index+1);
+    check(Array.isArray(row) && row.length===3, label+' requires an offset and two byte strings.');
+    const [offset,before,after] = row;
+    check(Number.isSafeInteger(offset) ||
+      (typeof offset==='string' && /^0x[0-9a-f]+$/i.test(offset)), label+' has an invalid offset.');
+    const at = Number(offset);
+    function bytes(value) {
+      check(typeof value==='string' && /^(?:[ \t\r\n\f\v]*[0-9a-f]{2})+[ \t\r\n\f\v]*$/i.test(value),
+        label+' contains invalid hex bytes.');
+      return Uint8Array.from(value.match(/[0-9a-f]{2}/gi), pair=>parseInt(pair,16));
+    }
+    const old = bytes(before), replacement = bytes(after);
+    check(old.length===replacement.length, label+' changes length.');
+    check(at>=0 && at+old.length<=raw.length, label+' is outside the application.');
+    check(old.every((byte,i)=>raw[at+i]===byte), label+' does not match the expected bytes.');
+    return {at,replacement};
+  }).sort((a,b)=>a.at-b.at);
+  let end=0;
+  for (const {at,replacement} of changes) {
+    check(at>=end, 'Shared edits overlap.');
+    end=at+replacement.length;
+  }
+  for (const {at,replacement} of changes) raw.set(replacement,at);
+  return changes.length;
+}
+
+async function build(stock, patch, rows, report=()=>{}) {
+  check(stock.length===size && await hash(stock)===sourceHash, wrongInput);
   check(await hash(patch)===patchHash,'Patch verification failed. Reload the page.');
   report('Applying the 3.00 patch…');
   const view=new DataView(stock.buffer,stock.byteOffset,stock.length);
@@ -98,5 +131,18 @@ async function build(stock, patch, report=()=>{}) {
   result[2]=result[size-3]=0x52;
   checksum(result,1);
   check(await hash(result)===resultHash);
+  if (applyEdits(raw,rows)) {
+    report('Applying shared edits and checking the final update…');
+    const edited=replay(packed,raw,new Set());
+    result.set(edited,offset);
+    checksum(result,1);
+    // The published digest covers the base only. Verify the edited program
+    // by decoding it again from the actual output and comparing every byte.
+    const decoded=replay(result.subarray(offset,offset+packedSize));
+    check(decoded.every((byte,i)=>byte===raw[i]));
+    const archive=new DataView(result.buffer);
+    check(sum16(result.subarray(offset,offset+packedSize),2)===archive.getUint16(offset+packedSize-2));
+    check(sum16(result,1)===archive.getUint16(size-2));
+  }
   return result;
 }

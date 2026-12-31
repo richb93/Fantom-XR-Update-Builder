@@ -12,10 +12,11 @@ Copy the verified file to `ROLAND\LINE\fanx.bin` on your CF card and power on th
 
 Use Python 3.9 or newer with the standard library. This version also supports custom edits and alternative patches.
 
-Put these three files together in one folder and open a terminal there.
+Keep the repository layout and open a terminal in the folder containing the script. You need these files.
 
 - `build_xr_update.py`
 - `v300.patch`
+- `docs/patches.json` in the `docs` subfolder
 - `fanx2.bin` from your original XR 2.02 download
 
 Run the following command.
@@ -56,6 +57,21 @@ The program checksum is `C3C7` and the archive checksum is `6909`. The applicati
 
 The intended factory-update location is `ROLAND\LINE\fanx.bin`. Keep this workflow separate from the development RAM-boot card. The generated archive contains the original 67 entries. The builder does not add RAM-boot companions, modify the boot ROM or supply a licence. This kit targets the XR only.
 
+## Shared edits for both builders
+
+Edit [docs/patches.json](docs/patches.json) to change both builds. The default `[]` keeps the original 3.00 output. Each row contains an offset in the decompressed application after the base patch, the expected bytes and their replacement. This example illustrates the syntax only.
+
+```json
+[
+  ["0x1234AA", "0000", "0001"],
+  ["0x1234AC", "2020", "1234"]
+]
+```
+
+Use quoted hexadecimal offsets and equal-length byte strings. JSON does not allow comments or a trailing comma. Every expected value must match the same unedited base. Overlaps and edits that exceed the available compressed space stop the build. Both builders verify the base release before repacking edits and checking the result. Published output hashes above apply with empty edit lists.
+
+Committed edits are public. After Pages deploys, reload the site and choose the original update again. For Python, pull the latest repository or download a fresh copy. The script always reads the list beside it under `docs/` and applies it to the selected patch, including alternative patches. Neither builder silently skips a missing list. Patch creation with `--make-patch` uses the supplied target directly.
+
 ## Optional local edits
 
 Leave `PATCHES = []` empty for the supplied release. To customise the result, edit the list near the top of the script. The commented examples use illustrative values only.
@@ -93,7 +109,7 @@ python3 -B test_xr_update.py /path/to/original/fanx2.bin
 
 ## Web development
 
-The static site lives in `docs/`. Publish from the main branch's /docs folder in GitHub Pages. The page uses Web Crypto and DecompressionStream. It checks the exact source and patch before decoding, then verifies the expanded application, packed program and complete output. The patch is embedded in a local script so the page needs no network requests after loading. Run `python3 embed.py` to regenerate it. New releases also require updating the pinned hashes in `docs/builder.js`.
+The static site lives in `docs/`. Publish from the main branch's /docs folder in GitHub Pages. The page uses Web Crypto and DecompressionStream. It checks the exact source and patch before decoding, then verifies the expanded application, packed program and complete output. The base patch is embedded in a local script. The page requests only the shared JSON list from the same site when building. No firmware bytes are sent. Run `python3 embed.py` to regenerate it. New releases also require updating the pinned hashes in `docs/builder.js`.
 
 Compare the browser algorithm against a fresh Python build with Node.js 22 or newer from the repository root.
 

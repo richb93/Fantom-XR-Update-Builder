@@ -8,7 +8,7 @@
 No external modules, network, instrument, or raw card access.
 """
 
-# Optional edits to the *decompressed application*, AFTER the selected .patch.
+# Shared edits live in docs/patches.json. Use this list for private edits only.
 # Each tuple is (zero-based offset, expected hex bytes, replacement hex bytes).
 # Same-length, non-overlapping edits only. The sample below is illustrative.
 PATCHES = [
@@ -476,7 +476,18 @@ def main(argv=None):
     else:
         print(f"Patch: {patch}", flush=True)
         require(isinstance(PATCHES, (list, tuple)), "PATCHES must be a list of triples")
-        edits = list(PATCHES)
+        shared = Path(__file__).resolve().parent / "docs" / "patches.json"
+        edits = json.loads(read_file(shared, 2 * 1024 * 1024).decode("utf-8-sig"))
+        require(isinstance(edits, list), "Expected a JSON list in docs/patches.json")
+        for i, row in enumerate(edits, 1):
+            require(isinstance(row, list) and len(row) == 3,
+                    f"Shared edit {i}: expected [offset, old_hex, new_hex]")
+            at = row[0]
+            if isinstance(at, str):
+                require(at[:2].lower() == "0x" and len(at) > 2 and
+                        all(c in "0123456789abcdefABCDEF" for c in at[2:]),
+                        f"Shared edit {i}: use a hexadecimal offset such as 0x1234")
+        edits.extend(PATCHES)
         if args.extra is not None:
             extra = json.loads(read_file(args.extra, 2 * 1024 * 1024).decode("utf-8-sig"))
             require(isinstance(extra, list), "Expected a JSON list of triples in --extra")
