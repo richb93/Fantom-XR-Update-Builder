@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Fantom-XR • Extended Edition 3.00</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101216;color:#f3f4f6;font:16px/1.55 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:clamp(30px,8vh,95px) 20px}
+header,section{border:1px solid #404348;padding:clamp(18px,5vw,32px)}
+header{background:linear-gradient(160deg,#393b42,#22242a);border-top:4px solid #ff8151;border-radius:14px 14px 0 0}
+section{background:#1c1e23;border-top:0;border-radius:0 0 14px 14px}
+h1{font-size:clamp(32px,7vw,49px);letter-spacing:-.05em;margin:4px 0 14px}
+small{font-weight:bold;letter-spacing:.15em;color:#ff986c}
+output{display:block;background:#c2e3fb;color:#112f48;border:4px solid #14171d;border-radius:6px;padding:14px;font:bold 16px/1.5 monospace}
+p{color:#c4c9d1;margin:12px 0 20px}
+label,a[download]{display:block;position:relative;border-radius:7px;padding:14px;text-align:center;font-weight:700;cursor:pointer;background:#ff9462;color:#151617;text-decoration:none}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+label:focus-within,a:focus{outline:3px solid white;outline-offset:4px}
+[hidden]{display:none!important}
+a{color:#9cd6ff}
+code{overflow-wrap:anywhere}
+footer{font-size:14px;color:#afb7c0;margin-top:22px}
+#status{overflow-wrap:anywhere}
+</style>
+<main>
+<header><small>EXTENDED EDITION &nbsp; / &nbsp; 3.00</small>
+<h1>Fantom-XR</h1>
+<output>System update &nbsp; 2.02 → 3.00</output></header>
+<section>
+<strong>Build your update</strong>
+<p>Select the original <code>fanx2.bin</code> from the unzipped Roland Fantom-XR 2.02 update. The patch runs in your browser. Your file stays on this device.</p>
+<label>Choose fanx2.bin<input id="file" type="file" accept=".bin"></label>
+<p id="status" role="status">Waiting for the original update.</p>
+<div id="ready" hidden>
+<a id="save" download="fanx.bin">Download fanx.bin</a>
+<p>Back up your data first. Copy the file to <code>ROLAND\LINE\fanx.bin</code> on your CF card. Power on the Fantom-XR with the card inserted. Keep the power on until the update finishes.</p>
+<details><summary>Verified SHA-256</summary><code id="digest"></code></details>
+</div>
+<noscript>Enable JavaScript or use the Python builder.</noscript>
+</section>
+<footer>Unofficial firmware for the Fantom-XR rack only. Installing custom firmware carries a risk of rendering the instrument unusable. <a href="https://github.com/richb93/Fantom-XR-Update-Builder">Source and Python builder</a></footer>
+</main>
+<script src="patch.js"></script><script src="builder.js"></script><script src="ui.js"></script>
+</html>
