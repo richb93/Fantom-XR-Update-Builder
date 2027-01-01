@@ -49,13 +49,13 @@ For example, to select **USR5 130**, send CC0 = 87, CC32 = 9, then Program Chang
 
 #### Test all eight banks
 
-[Download Fantom-XR-USR1-8.mid](https://github.com/richb93/Fantom-XR-Extended-Edition/raw/refs/heads/main/Fantom-XR-USR1-8.mid) (about 49 seconds at 120 BPM).
+[Download Fantom-XR-USR1-8.mid](https://github.com/richb93/Fantom-XR-Extended-Edition/raw/refs/heads/main/Fantom-XR-USR1-8.mid) (about 1 minute 37 seconds at 120 BPM).
 
 1. Save any edits you want to keep. Select **Patch** mode, set the patch receive channel to **1** and enable reception of Bank Select and Program Change.
 2. Play the file through the XR from the beginning. Make sure your player passes bank and program changes through to the XR.
-3. Watch the display. You should see **USR1 001**, **USR1 129**, **USR2 001**, **USR2 129** and so on, ending at **USR8 129**. Each selection lasts about three seconds.
+3. Watch for **001 → 128 → 129 → 256** in each bank, starting with **USR1** and ending on **USR8 256**. Each selection lasts about three seconds. The file plays middle C after each change.
 
-The file plays middle C after each change. It keeps Program Change at 0 and steps through all 16 CC32 values. Check the bank and patch numbers even if several patches sound the same. The file sends no SysEx or write commands.
+The test checks the first and last patch in both halves of every bank. It sends Program Change 0 and 127 for each CC32 value from 0 to 15. Check the bank and number even if several patches sound alike. The file sends no SysEx or write commands.
 
 ## Virtual SRX
 
@@ -69,7 +69,7 @@ The file plays middle C after each change. It keeps Program Change at 0 and step
 
 ### Memory requirements
 
-These are the M99 display values for each board. The XR expands the compressed audio into sample RAM, so a 32 MB file needs more than 32 MB of free RAM. Check the amount shown on your instrument before confirming.
+These are the M102 display values for each board. The XR expands the compressed audio into sample RAM, so a 32 MB file needs more than 32 MB of free RAM. Check the amount shown on your instrument before confirming.
 
 | Board | RAM | Board | RAM |
 | --- | ---: | --- | ---: |

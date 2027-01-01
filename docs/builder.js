@@ -1,8 +1,8 @@
 "use strict";
 const size = 11705607, flatSize = 9400692, packedSize = 0x450000;
 const sourceHash = 'a7c684c8de7431155779356be9907b925992d133c798512e2f50b01d063402ef';
-const patchHash = '354aa6aa40bf94880c3ce455eb9c4c80b77e9e3585d7e8b530e394a2562a0833';
-const resultHash = '704776d2ecc6717bf368ae749cc155845bbbfcc618f325a9c17ed69b708af264';
+const patchHash = 'a2b7e9fa7ab95f366e64929f3d1fcfc1b80ef53d40f231c164e9764c75c64db3';
+const resultHash = '60253975e8a2337bd24d7e4a6e564876d3e599339593c31105dfd7483c648cf7';
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
 async function hash(bytes) {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)));

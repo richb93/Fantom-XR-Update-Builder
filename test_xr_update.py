@@ -12,8 +12,8 @@ import shutil
 
 HERE = Path(__file__).resolve().parent
 SOURCE = 'a7c684c8de7431155779356be9907b925992d133c798512e2f50b01d063402ef'
-OUTPUT = '704776d2ecc6717bf368ae749cc155845bbbfcc618f325a9c17ed69b708af264'
-PROGRAM = '57bae44045ccfce030326d73813550d34a375736c992ae6b4f71da91f006040b'
+OUTPUT = '60253975e8a2337bd24d7e4a6e564876d3e599339593c31105dfd7483c648cf7'
+PROGRAM = 'bcff328b46fa13c93b46191feef536bb42350bb9f603f720988c38bedb43a546'
 SUCCESS = (r'Update built successfully. Copy to ROLAND\LINE\fanx.bin on your CF card '
            'and power on your Fantom-XR with the card inserted to update.')
 
@@ -73,13 +73,13 @@ def exercise(folder, stock):
     check(not out.exists(), 'dry run created output')
     run()
     expected = out.read_bytes()
-    check(inspect(expected, stock) == PROGRAM, 'packed M99 program')
+    check(inspect(expected, stock) == PROGRAM, 'packed M102 program')
     check(sha256(expected).hexdigest() == OUTPUT, 'default output digest')
     run('--verify', out.name)
     run(reject=True)
     run('-o', 'missing/fanx.bin', reject=True)
     check(out.read_bytes() == expected, 'overwrote an existing output')
-    print('PASS exact M99 program and archive, both sums, dry run, verification and overwrite refusal.')
+    print('PASS exact M102 program and archive, both sums, dry run, verification and overwrite refusal.')
 
     check(source.read_bytes() == stock and out.read_bytes() == expected, 'input or output altered')
     wrong = bytearray(stock)

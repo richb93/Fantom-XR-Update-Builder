@@ -4,10 +4,12 @@ This is a custom OS update I've been working on for the Roland Fantom-XR. It add
 
 [Open the web patcher](https://richb93.github.io/Fantom-XR-Extended-Edition/) · [Read the user guide](USER-GUIDE.md) · [Report a problem](https://github.com/richb93/Fantom-XR-Extended-Edition/issues)
 
+**Updated v3.00 (M102)** fixes the Patch Play bank display when selecting extended user patches over MIDI. If you built v3.00 before this fix, use the original Roland v2.02 file to generate a fresh update. The version screen still shows 3.00.
+
 ## Features
 
 - **Class-compliant USB MIDI** – Connect to a compatible USB MIDI host without installing proprietary Roland drivers.
-- **8× user bank capacity** – Store up to 2,048 patches, 512 performances and 256 rhythm sets across eight user banks, using internal storage or a CompactFlash (CF) card. [MIDI bank selection table](USER-GUIDE.md#selecting-user-patches-via-midi) · [Download the MIDI test](https://github.com/richb93/Fantom-XR-Extended-Edition/raw/refs/heads/main/Fantom-XR-USR1-8.mid)
+- **8× user bank capacity** – Store up to 2,048 patches, 512 performances and 256 rhythm sets across eight user banks, using internal storage or a CompactFlash (CF) card. [MIDI bank selection table](USER-GUIDE.md#selecting-user-patches-via-midi) · [Download the 32-step MIDI test](https://github.com/richb93/Fantom-XR-Extended-Edition/raw/refs/heads/main/Fantom-XR-USR1-8.mid)
 - **User Bank Manager** – Check bank files and manage your banks directly on the XR.
 - **Active SysEx dump** – Capture the current patch, performance or rhythm set, including unsaved edits. Play the SysEx back into the XR to restore it.
 - **Ping-pong sampling** – Play a sample forwards and backwards between its loop points.
@@ -35,7 +37,7 @@ The patcher runs entirely in your browser. Your firmware stays on your computer.
 
 **Virtual SRX memory.** An SRX board holds 32 MB of ROM. Because of how the XR addresses DPCM-compressed samples, Virtual SRX decompresses them as it loads the board. The XR shows the required RAM before loading. The [board-by-board guide](USER-GUIDE.md#virtual-srx) lists the current figures, which range from 61 to 83 MB. You need your own unscrambled dumps. No SRX ROMs are included.
 
-**Installation testing.** The program inside this update matches the M99 program tested from CF byte for byte. Installation of this particular build through `ROLAND\LINE` still needs hardware confirmation.
+**Installation testing.** The program inside this update matches the M102 program tested from CF byte for byte. Installation of this particular build through `ROLAND\LINE` still needs hardware confirmation.
 
 ## Disclaimer
 
@@ -46,7 +48,7 @@ This is an independent project. Roland is not affiliated with it and has not end
 
 ## Testing and feedback
 
-MIDI patch selection across all eight user banks has passed simulation tests. I'd appreciate confirmation on a real XR. The [MIDI test instructions](USER-GUIDE.md#selecting-user-patches-via-midi) explain what to look for on the display.
+I tested all 32 selections in the MIDI file on a Fantom-XR running M102 from CF. It selected patches 001, 128, 129 and 256 in each bank from USR1 to USR8. The [MIDI test instructions](USER-GUIDE.md#selecting-user-patches-via-midi) explain what to look for on the display.
 
 If you encounter a problem, please [open an issue](https://github.com/richb93/Fantom-XR-Extended-Edition/issues). Please include your installed RAM, CF card capacity, physical or virtual expansion boards, and the steps needed to reproduce the problem. Tell me what you expected and what happened instead.
 
@@ -109,11 +111,11 @@ Expected SHA-256 digests with the supplied patch follow.
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
 | Original fanx2.bin | 11,705,607 | `a7c684c8de7431155779356be9907b925992d133c798512e2f50b01d063402ef` |
-| Supplied v300.patch | 113,796 | `354aa6aa40bf94880c3ce455eb9c4c80b77e9e3585d7e8b530e394a2562a0833` |
-| New fanx.bin | 11,705,607 | `704776d2ecc6717bf368ae749cc155845bbbfcc618f325a9c17ed69b708af264` |
-| Packed M99 FANX.PRG inside the new archive | 4,521,984 | `57bae44045ccfce030326d73813550d34a375736c992ae6b4f71da91f006040b` |
+| Supplied v300.patch | 113,844 | `a2b7e9fa7ab95f366e64929f3d1fcfc1b80ef53d40f231c164e9764c75c64db3` |
+| New fanx.bin | 11,705,607 | `60253975e8a2337bd24d7e4a6e564876d3e599339593c31105dfd7483c648cf7` |
+| Packed M102 FANX.PRG inside the new archive | 4,521,984 | `bcff328b46fa13c93b46191feef536bb42350bb9f603f720988c38bedb43a546` |
 
-The program checksum is `591B` and the archive checksum is `6642`. The application reports 3.00. The original `FANXR v202b018` program trailer and date are retained for an exact M99 match. Only use patches from a trusted source. The built-in digests check consistency and do not authenticate the publisher.
+The program checksum is `250A` and the archive checksum is `C455`. The application reports 3.00. The original `FANXR v202b018` program trailer and date are retained for an exact M102 match. Only use patches from a trusted source. The built-in digests check consistency and do not authenticate the publisher.
 
 The intended factory-update location is `ROLAND\LINE\fanx.bin`. Keep this workflow separate from the development RAM-boot card. The generated archive contains the original 67 entries. The builder does not add RAM-boot companions, modify the boot ROM or supply a licence. This kit targets the XR only.
 
