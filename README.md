@@ -1,12 +1,73 @@
-# Fantom-XR Extended Edition 3.00
+# Fantom-XR Extended Edition, v3.00
 
-**[Open the browser update builder](https://richb93.github.io/Fantom-XR-Update-Builder/)**
+This is a custom OS update I've been working on for the Roland Fantom-XR. It adds new ways to connect the XR, organise your sounds and use sample RAM, and fixes some issues I've run into with the original OS.
 
-Select your original Roland Fantom-XR 2.02 `fanx2.bin` and download the verified `fanx.bin`. Everything runs locally. No Python installation, firmware upload or separate patch download is needed. The 3.00 (M99) delta includes all changes in one file. Supply your own stock update.
+[Open the web patcher](https://richb93.github.io/Fantom-XR-Extended-Edition/) · [Read the user guide](USER-GUIDE.md) · [Report a problem](https://github.com/richb93/Fantom-XR-Extended-Edition/issues)
 
-**Unofficial firmware for the XR rack only.** Back up your data before installing. The embedded program matches the CF-tested M99 program byte for byte. Installation of this M99 update through `ROLAND\LINE` has not yet been verified on hardware. Flashing custom firmware can leave your instrument unusable. A matching hash verifies the file contents only.
+## Features
 
-Copy the verified file to `ROLAND\LINE\fanx.bin` on your CF card and power on the Fantom-XR with the card inserted. Do not interrupt power during installation.
+- **Class-compliant USB MIDI** – Connect to a compatible USB MIDI host without installing proprietary Roland drivers.
+- **8× user bank capacity** – Store up to 2,048 patches, 512 performances and 256 rhythm sets across eight user banks, using internal storage or a CompactFlash (CF) card.
+- **User Bank Manager** – Check bank files and manage your banks directly on the XR.
+- **Active SysEx dump** – Capture the current patch, performance or rhythm set, including unsaved edits. Play the SysEx back into the XR to restore it.
+- **Ping-pong sampling** – Play a sample forwards and backwards between its loop points.
+- **Virtual SRX** – Load your own unscrambled SRX board dumps into sample RAM and use them like physical boards. Up to six virtual boards can be active, subject to available slots and RAM.
+- **Large CF card support** – Format large cards as FAT32 and avoid the original OS's problems with larger capacities. I've tested cards up to 32 GB.
+
+## How to install
+
+> [!CAUTION]
+> **Before doing anything else, back up all your Fantom-XR user data.** Keep a separate copy of any files on your CF card.
+
+> [!IMPORTANT]
+> This update is for the **Fantom-XR rack module only**. Do not use it on a Fantom-X6, X7 or X8 keyboard.
+
+1. Download [Roland's official Fantom-XR System Update v2.02](https://www.roland.com/uk/support/by_product/fantom-xr/updates_drivers/ce57faa8-5536-4c48-bf2b-a2c9538bbce3/).
+2. Extract the ZIP and locate the original `fanx2.bin`.
+3. Open the [Extended Edition web patcher](https://richb93.github.io/Fantom-XR-Extended-Edition/) and select `fanx2.bin`.
+4. Choose **Download patched fanx.bin**. Follow the on-screen instructions to copy it to `ROLAND\LINE\fanx.bin` on your CF card and start the update. Keep the power on and the card inserted until the update finishes.
+
+The patcher runs entirely in your browser. Your firmware stays on your computer. The repository contains the patch and tools only.
+
+## Other notes
+
+**Memory configurations.** I've tested this OS on a Fantom-XR with a 512 MB DIMM installed. I expect other configurations to work, but I haven't tested them.
+
+**Virtual SRX memory.** An SRX board holds 32 MB of ROM. Because of how the XR addresses DPCM-compressed samples, Virtual SRX decompresses them as it loads the board. The XR shows the required RAM before loading. The [board-by-board guide](USER-GUIDE.md#virtual-srx) lists the current figures, which range from 61 to 83 MB. You need your own unscrambled dumps. No SRX ROMs are included.
+
+**Installation testing.** The program inside this update matches the M99 program tested from CF byte for byte. Installation of this particular build through `ROLAND\LINE` still needs hardware confirmation.
+
+## Disclaimer
+
+> [!WARNING]
+> **USE OF THIS PROJECT IS ENTIRELY AT YOUR OWN RISK. I AM NOT RESPONSIBLE FOR ANY DAMAGE, DATA LOSS OR FAULTS TO YOUR DEVICE THAT MAY BE CAUSED BY THIS UPDATE.**
+
+This is an independent project. Roland is not affiliated with it and has not endorsed it.
+
+## Testing and feedback
+
+I've tested all the features of this update and everything appears to work as expected. I'd really appreciate your help finding anything I've missed.
+
+If you encounter a problem, please [open an issue](https://github.com/richb93/Fantom-XR-Extended-Edition/issues). Please include your installed RAM, CF card capacity, physical or virtual expansion boards, and the steps needed to reproduce the problem. Tell me what you expected and what happened instead.
+
+## FAQ
+
+### How do I restore the original v2.02 OS?
+
+Restoring v2.02 is possible, but it requires a specially prepared update file. If you'd like to go back, please [get in touch](https://github.com/richb93/Fantom-XR-Extended-Edition/issues). Renaming the stock file won't prepare it for rollback.
+
+### Do I need Python?
+
+No. The web patcher handles everything locally. If you'd prefer to work from a terminal, the Python builder is included below.
+
+### Do I need physical SRX boards to use Virtual SRX?
+
+No. Virtual SRX uses your sample RAM. Each installed physical board occupies a slot that would otherwise be available to Virtual SRX.
+
+---
+
+<details>
+<summary><strong>Technical documentation · Python builder, verification and development</strong></summary>
 
 ## Python builder
 
@@ -85,3 +146,5 @@ Compare the browser algorithm against a fresh Python build with Node.js 22 or ne
 python3 build_xr_update.py /path/to/fanx2.bin v300.patch -o reference.bin
 node test_web.mjs /path/to/fanx2.bin reference.bin
 ```
+
+</details>
