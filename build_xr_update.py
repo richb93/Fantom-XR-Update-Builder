@@ -8,18 +8,8 @@
 No external modules, network, instrument, or raw card access.
 """
 
-# Shared edits live in docs/patches.json. Use this list for private edits only.
-# Each tuple is (zero-based offset, expected hex bytes, replacement hex bytes).
-# Same-length, non-overlapping edits only. The sample below is illustrative.
-PATCHES = [
-    # (0x1234AA, "0000", "0001"),
-    # (0x1234AC, "2020", "1234"),
-    # (0x1234AE, "5849303A", "AB584AC2"),
-]
-
 import argparse
 import hashlib
-import json
 import os
 from pathlib import Path
 import struct
@@ -276,60 +266,13 @@ def decode_patch(data, original):
     return raw, hints, packed, result
 
 
-def custom_edits(raw, rows):
-    """Check all expected bytes against the same post-delta image before editing."""
-    changes = []
-    for index, row in enumerate(rows, 1):
-        label = f"Hex edit {index}"
-        require(isinstance(row, (list, tuple)) and len(row) == 3,
-                f"{label}: expected (offset, old_hex, new_hex)")
-        at, before, after = row
-        if isinstance(at, str):
-            try:
-                at = int(at, 0)
-            except ValueError as exc:
-                raise ValueError(f"{label}: invalid offset {at!r}") from exc
-        require(type(at) is int and 0 <= at < len(raw), f"{label}: offset out of range")
-        label += f" at 0x{at:X}"
-        try:
-            old, new = bytes.fromhex(before), bytes.fromhex(after)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"{label}: both values must be hexadecimal byte strings") from exc
-        require(old and len(old) == len(new), f"{label}: use nonempty equal-length byte strings")
-        end = at + len(old)
-        require(end <= len(raw), f"{label}: extends beyond the application")
-        changes.append((at, end, label, old, new))
-    changes.sort()
-    previous = 0
-    for at, end, label, old, new in changes:
-        require(at >= previous, f"{label}: overlapping edits are not allowed")
-        previous = end
-        actual = raw[at:end]
-        if actual != old:
-            raise ValueError(f"{label}: expected {old.hex().upper()}, found {actual.hex().upper()}")
-    if not changes:
-        return raw
-    data = bytearray(raw)
-    for at, end, label, old, new in changes:
-        data[at:end] = new
-        print(f"{label}: {old.hex().upper()} -> {new.hex().upper()}")
-    return bytes(data)
-
-
-def build(stock, offset, base, original, patch, edits):
+def build(stock, offset, base, original, patch):
     raw, hints, packed_hash, final_hash = decode_patch(read_file(patch, MAX_PATCH), original)
-    desired = custom_edits(raw, edits)
     prg, _ = compress(base, raw, hints)
-    require(digest(prg) == packed_hash, "Recompressed base program SHA-256 mismatch")
-    if edits:
-        # Check the selected release independently, before layering local edits.
-        require(digest(rebuild(stock, offset, prg, raw)) == final_hash,
-                "Base release SHA-256 mismatch")
-        prg, _ = compress(prg, desired)
-    result = rebuild(stock, offset, prg, desired)
-    if not edits:
-        require(digest(result) == final_hash, "Final release SHA-256 mismatch")
-    print("Expanded SHA-256:", digest(desired).hex())
+    require(digest(prg) == packed_hash, "Recompressed program SHA-256 mismatch")
+    result = rebuild(stock, offset, prg, raw)
+    require(digest(result) == final_hash, "Final release SHA-256 mismatch")
+    print("Expanded SHA-256:", digest(raw).hex())
     print("FANX.PRG SHA-256:", digest(prg).hex())
     print(f"Program checksum: {prg[-2:].hex().upper()}   KAR checksum: {result[-2:].hex().upper()}")
     print("KAR SHA-256:", digest(result).hex())
@@ -410,7 +353,6 @@ def parse_args(argv=None):
     ap.add_argument("firmware", nargs="?", type=Path, help="Original XR 2.02 fanx2.bin")
     ap.add_argument("patch", nargs="?", type=Path, help="XRDELTA1 file such as v300.patch")
     ap.add_argument("--auto", action="store_true", help="Discover the firmware and .patch files")
-    ap.add_argument("--extra", type=Path, help="Additional JSON list of [offset, old_hex, new_hex]")
     ap.add_argument("-o", "--output", type=Path, help="New output path. Default: fanx.bin")
     actions = ap.add_mutually_exclusive_group()
     actions.add_argument("--verify", type=Path, metavar="FILE",
@@ -425,12 +367,10 @@ def parse_args(argv=None):
     if args.output is not None and (args.verify is not None or args.dry_run):
         ap.error("-o cannot be combined with --verify or --dry-run")
     if args.make_patch is not None:
-        if not args.firmware or args.patch or args.extra or not args.output:
+        if not args.firmware or args.patch or not args.output:
             ap.error("usage: build_xr_update.py fanx2.bin --make-patch FANX.PRG -o name.patch")
         if args.output.suffix.casefold() != ".patch":
             ap.error("Choose an output ending in .patch")
-        if PATCHES:
-            ap.error("Clear PATCHES before authoring. The target file must include the desired edits.")
     return args
 
 
@@ -475,24 +415,7 @@ def main(argv=None):
         print("Patch SHA-256:", digest(data).hex())
     else:
         print(f"Patch: {patch}", flush=True)
-        require(isinstance(PATCHES, (list, tuple)), "PATCHES must be a list of triples")
-        shared = Path(__file__).resolve().parent / "docs" / "patches.json"
-        edits = json.loads(read_file(shared, 2 * 1024 * 1024).decode("utf-8-sig"))
-        require(isinstance(edits, list), "Expected a JSON list in docs/patches.json")
-        for i, row in enumerate(edits, 1):
-            require(isinstance(row, list) and len(row) == 3,
-                    f"Shared edit {i}: expected [offset, old_hex, new_hex]")
-            at = row[0]
-            if isinstance(at, str):
-                require(at[:2].lower() == "0x" and len(at) > 2 and
-                        all(c in "0123456789abcdefABCDEF" for c in at[2:]),
-                        f"Shared edit {i}: use a hexadecimal offset such as 0x1234")
-        edits.extend(PATCHES)
-        if args.extra is not None:
-            extra = json.loads(read_file(args.extra, 2 * 1024 * 1024).decode("utf-8-sig"))
-            require(isinstance(extra, list), "Expected a JSON list of triples in --extra")
-            edits.extend(extra)
-        data = build(stock, offset, base, original, patch, edits)
+        data = build(stock, offset, base, original, patch)
         print("Verified archive, both checksums and expanded application.")
     if args.verify:
         require(read_file(args.verify, len(data), exact=True) == data,

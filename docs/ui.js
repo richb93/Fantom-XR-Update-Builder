@@ -17,12 +17,7 @@ input.onchange=async () => {
     check(file.size===size,wrongInput);
     report('Checking the original update…');
     const patch=Uint8Array.from(atob(patch64),c=>c.charCodeAt(0));
-    const response=await fetch('./patches.json',{cache:'no-store',mode:'same-origin'});
-    check(response.ok,'Could not load patches.json. Reload the page and try again.');
-    const data=await response.arrayBuffer();
-    check(data.byteLength<=2097152,'The shared patch list is too large.');
-    const rows=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));
-    const result=await build(new Uint8Array(await file.arrayBuffer()),patch,rows,report);
+    const result=await build(new Uint8Array(await file.arrayBuffer()),patch,report);
     save.href=URL.createObjectURL(new Blob([result],{type:'application/octet-stream'}));
     get('ready').hidden=false;
     report('Update built successfully.');

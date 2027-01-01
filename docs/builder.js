@@ -1,9 +1,8 @@
 "use strict";
-// Verify the complete r2 release before applying shared edits.
 const size = 11705607, flatSize = 9400692, packedSize = 0x450000;
 const sourceHash = 'a7c684c8de7431155779356be9907b925992d133c798512e2f50b01d063402ef';
-const patchHash = 'fd427e36034cd8c61d97076b5138d676bbe525438450de43d3bcdf21683a3642';
-const resultHash = '80ea91b8b147e0f1573f86f48480ef2719067e5a98233272fe41a0cdc9bcd13f';
+const patchHash = '354aa6aa40bf94880c3ce455eb9c4c80b77e9e3585d7e8b530e394a2562a0833';
+const resultHash = '704776d2ecc6717bf368ae749cc155845bbbfcc618f325a9c17ed69b708af264';
 const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
 async function hash(bytes) {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)));
@@ -71,36 +70,7 @@ function replay(template, raw, forced) {
 }
 const wrongInput = 'This is not the correct Fantom-XR v2.02 update file.';
 
-function applyEdits(raw, rows) {
-  check(Array.isArray(rows), 'Expected an array in patches.json.');
-  const changes = rows.map((row,index) => {
-    const label = 'Shared edit ' + (index+1);
-    check(Array.isArray(row) && row.length===3, label+' requires an offset and two byte strings.');
-    const [offset,before,after] = row;
-    check(Number.isSafeInteger(offset) ||
-      (typeof offset==='string' && /^0x[0-9a-f]+$/i.test(offset)), label+' has an invalid offset.');
-    const at = Number(offset);
-    function bytes(value) {
-      check(typeof value==='string' && /^(?:[ \t\r\n\f\v]*[0-9a-f]{2})+[ \t\r\n\f\v]*$/i.test(value),
-        label+' contains invalid hex bytes.');
-      return Uint8Array.from(value.match(/[0-9a-f]{2}/gi), pair=>parseInt(pair,16));
-    }
-    const old = bytes(before), replacement = bytes(after);
-    check(old.length===replacement.length, label+' changes length.');
-    check(at>=0 && at+old.length<=raw.length, label+' is outside the application.');
-    check(old.every((byte,i)=>raw[at+i]===byte), label+' does not match the expected bytes.');
-    return {at,replacement};
-  }).sort((a,b)=>a.at-b.at);
-  let end=0;
-  for (const {at,replacement} of changes) {
-    check(at>=end, 'Shared edits overlap.');
-    end=at+replacement.length;
-  }
-  for (const {at,replacement} of changes) raw.set(replacement,at);
-  return changes.length;
-}
-
-async function build(stock, patch, rows, report=()=>{}) {
+async function build(stock, patch, report=()=>{}) {
   check(stock.length===size && await hash(stock)===sourceHash, wrongInput);
   check(await hash(patch)===patchHash,'Patch verification failed. Reload the page.');
   report('Applying the 3.00 patch…');
@@ -131,18 +101,7 @@ async function build(stock, patch, rows, report=()=>{}) {
   result[2]=result[size-3]=0x52;
   checksum(result,1);
   check(await hash(result)===resultHash);
-  if (applyEdits(raw,rows)) {
-    report('Applying shared edits and checking the final update…');
-    const edited=replay(packed,raw,new Set());
-    result.set(edited,offset);
-    checksum(result,1);
-    // The published digest covers the base only. Verify the edited program
-    // by decoding it again from the actual output and comparing every byte.
-    const decoded=replay(result.subarray(offset,offset+packedSize));
-    check(decoded.every((byte,i)=>byte===raw[i]));
-    const archive=new DataView(result.buffer);
-    check(sum16(result.subarray(offset,offset+packedSize),2)===archive.getUint16(offset+packedSize-2));
-    check(sum16(result,1)===archive.getUint16(size-2));
-  }
+  const decoded=replay(result.subarray(offset,offset+packedSize));
+  check(decoded.every((byte,i)=>byte===raw[i]));
   return result;
 }

@@ -6,15 +6,14 @@ from hashlib import sha256
 from pathlib import Path
 from struct import iter_unpack
 from tempfile import TemporaryDirectory
-import json
 import subprocess
 import sys
 import shutil
 
 HERE = Path(__file__).resolve().parent
 SOURCE = 'a7c684c8de7431155779356be9907b925992d133c798512e2f50b01d063402ef'
-OUTPUT = '80ea91b8b147e0f1573f86f48480ef2719067e5a98233272fe41a0cdc9bcd13f'
-PROGRAM = 'b15ed048e142af30b5e47f01ec582aac6e1ffa7db58a8732ef8a6bc323dc3a19'
+OUTPUT = '704776d2ecc6717bf368ae749cc155845bbbfcc618f325a9c17ed69b708af264'
+PROGRAM = '57bae44045ccfce030326d73813550d34a375736c992ae6b4f71da91f006040b'
 SUCCESS = (r'Update built successfully. Copy to ROLAND\LINE\fanx.bin on your CF card '
            'and power on your Fantom-XR with the card inserted to update.')
 
@@ -28,7 +27,6 @@ def check_messages(result, args):
     wrote_update = result.returncode == 0 and not any(
         flag in args for flag in ('--dry-run', '--verify', '--make-patch'))
     text = result.stdout + result.stderr
-    check('Custom build.' not in text, 'unexpected custom build notice')
     check(text.count('Update built successfully.') == int(wrote_update), 'unexpected success count')
     if wrote_update:
         check(result.stdout.splitlines()[-1:] == [SUCCESS], 'missing or incorrect final instructions')
@@ -52,11 +50,8 @@ def inspect(data, stock):
 
 
 def baseline_script(folder):
-    # Keep the known r2 fixtures independent of later shared edits.
     script = folder / 'build_xr_update.py'
     shutil.copyfile(HERE / script.name, script)
-    (folder / 'docs').mkdir()
-    (folder / 'docs/patches.json').write_text('[]', encoding='utf-8')
     return script
 
 
@@ -64,7 +59,7 @@ def exercise(folder, stock):
     script = baseline_script(folder)
     source = folder / 'fanx2.bin'
     source.write_bytes(stock)
-    out, alt, extra = (folder / name for name in ('fanx.bin', 'test-only.bin', 'extra.json'))
+    out, alt = folder / 'fanx.bin', folder / 'test-only.bin'
 
     def run(*args, reject=False, optimize=False):
         cmd = [sys.executable, '-B'] + (['-O'] if optimize else [])
@@ -78,40 +73,23 @@ def exercise(folder, stock):
     check(not out.exists(), 'dry run created output')
     run()
     expected = out.read_bytes()
-    check(inspect(expected, stock) == PROGRAM, 'packed M78 program')
+    check(inspect(expected, stock) == PROGRAM, 'packed M99 program')
     check(sha256(expected).hexdigest() == OUTPUT, 'default output digest')
     run('--verify', out.name)
     run(reject=True)
     run('-o', 'missing/fanx.bin', reject=True)
     check(out.read_bytes() == expected, 'overwrote an existing output')
-    print('PASS exact M78 program and archive, both sums, dry run, verification and overwrite refusal.')
+    print('PASS exact M99 program and archive, both sums, dry run, verification and overwrite refusal.')
 
-    def edits(rows):
-        extra.write_text(json.dumps(rows), encoding='utf-8')
-
-    custom = ('--extra', extra.name)
-    edits([['0x64CE98', '4D3738', '543738']])
-    run(*custom, '-o', alt.name)
-    check(inspect(alt.read_bytes(), stock) != PROGRAM, 'extra patch ignored')
-    run(*custom, '--verify', alt.name)
-    alt.unlink()
-    print('PASS custom output and verification with a temporary marker change.')
-
-    edits([['0x64CE98', '000000', '543738']])
-    run(*custom, '-o', alt.name, reject=True)
-    run(*custom, '-o', alt.name, reject=True, optimize=True)
-    check(not alt.exists(), 'wrong old bytes accepted')
-    edits([['0x64CE98', '4D37', '5437'], ['0x64CE99', '3738', '3739']])
-    run(*custom, '-o', alt.name, reject=True)
-    check(not alt.exists(), 'overlap accepted')
     check(source.read_bytes() == stock and out.read_bytes() == expected, 'input or output altered')
     wrong = bytearray(stock)
     i = next(i for i in range(0x4000, 0x5000) if wrong[i] != wrong[i+1])
     wrong[i], wrong[i+1] = wrong[i+1], wrong[i]
     source.write_bytes(wrong)  # Same outer sum, different SHA-256.
     run('-o', alt.name, reject=True)
+    run('-o', alt.name, reject=True, optimize=True)
     check(not alt.exists() and source.read_bytes() == wrong, 'wrong input accepted or modified')
-    print('PASS mismatches with and without -O, overlap refusal and source digest check.')
+    print('PASS source digest check with and without -O.')
 
 
 def auto(folder, stock):
@@ -142,6 +120,7 @@ def auto(folder, stock):
     authored = folder / 'test.patch'
     invoke(source.name, '--make-patch', target.name, '-o', authored.name)
     check(authored.is_file(), 'patch creation')
+    invoke(source.name, authored.name, '--verify', output.name)
     authored.unlink()
     output.unlink()
     bad = folder / '00 broken.PATCH'
@@ -158,17 +137,6 @@ def auto(folder, stock):
     check(not (elsewhere / output.name).exists(), 'wrong auto output folder')
     check(source.read_bytes() == stock, 'source changed')
     print('PASS single and multiple patches, script folder fallback, cancel, EOF, retry and damaged patch.')
-
-    # Exercise the editable Python list independently of --extra.
-    bad.unlink()
-    output.unlink()
-    source_code = script.read_text(encoding='utf-8')
-    edited = source_code.replace('PATCHES = [', 'PATCHES = [(0x64CE98, "4d 37 38", "54 37 38"),')
-    script.write_text(edited, encoding='utf-8')
-    invoke()
-    check(inspect(output.read_bytes(), stock) != PROGRAM, 'top-level PATCHES ignored')
-    print('PASS optional PATCHES list in a temporary copy of the script.')
-
 
 if __name__ == '__main__':
     if len(sys.argv) != 2:
