@@ -1,6 +1,6 @@
 # Fantom-XR Extended Edition v3.00 user guide
 
-[Installation and backups](README.md#how-to-install) · [USB MIDI](#usb-midi) · [User banks](#user-banks) · [Virtual SRX](#virtual-srx) · [SysEx](#active-sysex-dumps) · [Sampling](#ping-pong-loops) · [CF cards](#compactflash-cards)
+[Installation and backups](README.md#how-to-install) · [USB MIDI](#usb-midi) · [User banks](#user-banks) · [MIDI bank selection](#selecting-user-patches-via-midi) · [Virtual SRX](#virtual-srx) · [SysEx](#active-sysex-dumps) · [Sampling](#ping-pong-loops) · [CF cards](#compactflash-cards)
 
 After installation, check **System Version Info** for **3.00**. Before experimenting, save any edits you want to keep. Keep a backup of your internal USER data and card files on a computer.
 
@@ -25,6 +25,37 @@ The eight banks, **USR1** through **USR8**, each hold 256 patches, 64 performanc
 Changing storage selects a different set of files. Back up both locations before moving data. Numbered bank files live under `ROLAND/SND`, for example `CARD:\ROLAND\SND\USR2.SVD`. If the manager says **Uses internal USER**, preserve the original `FANS.SVD` too.
 
 **Delete bank file** removes the selected file. If you see **CHECK FILES** or **RECOVERY**, copy the entire SND folder to a computer, including any `.BAK` and `.TMP` files, before trying to initialise or delete anything.
+
+### Selecting user patches via MIDI
+
+With **Ext. User Bank** set to **INTERNAL** or **EXTERNAL**, send these three messages in order on the patch receive channel. All values are decimal.
+
+1. Send **CC0** (Bank Select MSB) with value **87**.
+2. Send **CC32** (Bank Select LSB) using the column for your patch number.
+3. Send **Program Change** from **0 to 127** within that half of the bank. If your sequencer numbers programs from 1 to 128, use 1 to 128 instead.
+
+| Bank | CC32 for patches 001–128 | CC32 for patches 129–256 |
+| --- | ---: | ---: |
+| USR1 | 0 | 1 |
+| USR2 | 2 | 3 |
+| USR3 | 4 | 5 |
+| USR4 | 6 | 7 |
+| USR5 | 8 | 9 |
+| USR6 | 10 | 11 |
+| USR7 | 12 | 13 |
+| USR8 | 14 | 15 |
+
+For example, to select **USR5 130**, send CC0 = 87, CC32 = 9, then Program Change = 1 (program 2 in a sequencer that starts at 1). The original USER bank values 0 and 1 select USR1.
+
+#### Test all eight banks
+
+[Download Fantom-XR-USR1-8.mid](https://github.com/richb93/Fantom-XR-Extended-Edition/raw/refs/heads/main/Fantom-XR-USR1-8.mid) (about 49 seconds at 120 BPM).
+
+1. Save any edits you want to keep. Select **Patch** mode, set the patch receive channel to **1** and enable reception of Bank Select and Program Change.
+2. Play the file through the XR from the beginning. Make sure your player passes bank and program changes through to the XR.
+3. Watch the display. You should see **USR1 001**, **USR1 129**, **USR2 001**, **USR2 129** and so on, ending at **USR8 129**. Each selection lasts about three seconds.
+
+The file plays middle C after each change. It keeps Program Change at 0 and steps through all 16 CC32 values. Check the bank and patch numbers even if several patches sound the same. The file sends no SysEx or write commands.
 
 ## Virtual SRX
 

@@ -7,7 +7,7 @@ This is a custom OS update I've been working on for the Roland Fantom-XR. It add
 ## Features
 
 - **Class-compliant USB MIDI** – Connect to a compatible USB MIDI host without installing proprietary Roland drivers.
-- **8× user bank capacity** – Store up to 2,048 patches, 512 performances and 256 rhythm sets across eight user banks, using internal storage or a CompactFlash (CF) card.
+- **8× user bank capacity** – Store up to 2,048 patches, 512 performances and 256 rhythm sets across eight user banks, using internal storage or a CompactFlash (CF) card. [MIDI bank selection table](USER-GUIDE.md#selecting-user-patches-via-midi) · [Download the MIDI test](https://github.com/richb93/Fantom-XR-Extended-Edition/raw/refs/heads/main/Fantom-XR-USR1-8.mid)
 - **User Bank Manager** – Check bank files and manage your banks directly on the XR.
 - **Active SysEx dump** – Capture the current patch, performance or rhythm set, including unsaved edits. Play the SysEx back into the XR to restore it.
 - **Ping-pong sampling** – Play a sample forwards and backwards between its loop points.
@@ -46,7 +46,7 @@ This is an independent project. Roland is not affiliated with it and has not end
 
 ## Testing and feedback
 
-I've tested all the features of this update and everything appears to work as expected. I'd really appreciate your help finding anything I've missed.
+MIDI patch selection across all eight user banks has passed simulation tests. I'd appreciate confirmation on a real XR. The [MIDI test instructions](USER-GUIDE.md#selecting-user-patches-via-midi) explain what to look for on the display.
 
 If you encounter a problem, please [open an issue](https://github.com/richb93/Fantom-XR-Extended-Edition/issues). Please include your installed RAM, CF card capacity, physical or virtual expansion boards, and the steps needed to reproduce the problem. Tell me what you expected and what happened instead.
 
