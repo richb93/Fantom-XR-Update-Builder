@@ -436,7 +436,7 @@ def main(argv=None):
                 f"Saved file verification failed for {output}")
         print(f"Created {output} ({len(data):,} bytes).")
         if args.prg_only:
-            print(r"Program only. For an existing bootable CF setup, use ROLAND\FANX.PRG.")
+            print(r"Program only. For Fantom-XR Bootloader v1.0, use ROLAND\OS\FANX.PRG.")
         elif args.make_patch is None:
             print(r"Update built successfully. Copy to ROLAND\LINE\fanx.bin on your CF card "
                   "and power on your Fantom-XR with the card inserted to update.")

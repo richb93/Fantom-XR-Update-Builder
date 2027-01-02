@@ -29,7 +29,7 @@ This is a custom OS update I've been working on for the Roland Fantom-XR. It add
 3. Open the [Extended Edition web patcher](https://richb93.github.io/Fantom-XR-Extended-Edition/) and select `fanx2.bin`.
 4. Choose **Download patched fanx.bin**. Follow the on-screen instructions to copy it to `ROLAND\LINE\fanx.bin` on your CF card and start the update. Keep the power on and the card inserted until the update finishes.
 
-**Already booting from CF?** Choose **Download FANX.PRG** to get just the packed program. Back up your existing `ROLAND\FANX.PRG` before replacing it. This file alone does not make a card bootable. Use `fanx.bin` for internal installation.
+**Already booting from CF?** Choose **Download FANX.PRG** to get just the packed program. With [Fantom-XR Bootloader v1.0](https://github.com/richb93/Fantom-XR-Bootloader), back up any existing file, copy the program to `ROLAND\OS\FANX.PRG` and choose **Boot OS from card**. This file alone does not make a card bootable. Use `fanx.bin` for internal installation.
 
 The patcher runs entirely in your browser. Your firmware stays on your computer. The repository contains the patch and tools only.
 
