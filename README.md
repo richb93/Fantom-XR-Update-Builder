@@ -29,6 +29,8 @@ This is a custom OS update I've been working on for the Roland Fantom-XR. It add
 3. Open the [Extended Edition web patcher](https://richb93.github.io/Fantom-XR-Extended-Edition/) and select `fanx2.bin`.
 4. Choose **Download patched fanx.bin**. Follow the on-screen instructions to copy it to `ROLAND\LINE\fanx.bin` on your CF card and start the update. Keep the power on and the card inserted until the update finishes.
 
+**Already booting from CF?** Choose **Download FANX.PRG** to get just the packed program. Back up your existing `ROLAND\FANX.PRG` before replacing it. This file alone does not make a card bootable. Use `fanx.bin` for internal installation.
+
 The patcher runs entirely in your browser. Your firmware stays on your computer. The repository contains the patch and tools only.
 
 ## Other notes
@@ -96,6 +98,17 @@ python3 ./build_xr_update.py fanx2.bin v300.patch
 ```
 
 With both input paths specified, the output defaults to `fanx.bin` in the working folder. Use `-o other-name.bin` to select a new path. Existing files are never replaced. On Windows you can substitute `py -3` for `python3`.
+
+### Export FANX.PRG only
+
+Run `python3 build_xr_update.py --prg-only` for automatic discovery, or specify both input files.
+
+```sh
+python3 build_xr_update.py fanx2.bin v300.patch --prg-only
+python3 build_xr_update.py fanx2.bin v300.patch --prg-only --verify FANX.PRG
+```
+
+The builder verifies the complete update in memory and writes only the packed `FANX.PRG`. Use `-o` to choose another output path. The verification command writes nothing.
 
 ## Verify before use
 

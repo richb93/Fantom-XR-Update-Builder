@@ -353,10 +353,12 @@ def parse_args(argv=None):
     ap.add_argument("firmware", nargs="?", type=Path, help="Original XR 2.02 fanx2.bin")
     ap.add_argument("patch", nargs="?", type=Path, help="XRDELTA1 file such as v300.patch")
     ap.add_argument("--auto", action="store_true", help="Discover the firmware and .patch files")
-    ap.add_argument("-o", "--output", type=Path, help="New output path. Default: fanx.bin")
+    ap.add_argument("--prg-only", action="store_true",
+                    help="Write only the verified packed FANX.PRG for CF boot")
+    ap.add_argument("-o", "--output", type=Path, help="New output path. Default: fanx.bin or FANX.PRG")
     actions = ap.add_mutually_exclusive_group()
     actions.add_argument("--verify", type=Path, metavar="FILE",
-                         help="Compare a previously built archive with a fresh rebuild, without writing")
+                         help="Compare a previously built file with a fresh rebuild, without writing")
     actions.add_argument("--dry-run", action="store_true",
                          help="Build and verify in memory only")
     actions.add_argument("--make-patch", type=Path, metavar="TARGET",
@@ -367,6 +369,8 @@ def parse_args(argv=None):
     if args.output is not None and (args.verify is not None or args.dry_run):
         ap.error("-o cannot be combined with --verify or --dry-run")
     if args.make_patch is not None:
+        if args.prg_only:
+            ap.error("--prg-only cannot be combined with --make-patch")
         if not args.firmware or args.patch or not args.output:
             ap.error("usage: build_xr_update.py fanx2.bin --make-patch FANX.PRG -o name.patch")
         if args.output.suffix.casefold() != ".patch":
@@ -377,7 +381,8 @@ def parse_args(argv=None):
 def main(argv=None):
     args = parse_args(argv)
     source, patch = args.firmware, args.patch
-    default = Path("fanx.bin")
+    filename = "FANX.PRG" if args.prg_only else "fanx.bin"
+    default = Path(filename)
     if source is None:
         folder = Path.cwd()
         inputs, options = discover(folder)
@@ -389,10 +394,10 @@ def main(argv=None):
         require(len(inputs) == 1, "Ambiguous fanx2.bin names. Give explicit file paths.")
         source = inputs[0]
         patch = choose_patch(options, folder)
-        default = folder / "fanx.bin"
+        default = folder / filename
     elif patch is None and args.make_patch is None:
         patch = choose_patch(discover(source.parent)[1], source.parent)
-        default = source.parent / "fanx.bin"
+        default = source.parent / filename
 
     output = args.output or default
     if not args.dry_run and not args.verify:
@@ -417,9 +422,11 @@ def main(argv=None):
         print(f"Patch: {patch}", flush=True)
         data = build(stock, offset, base, original, patch)
         print("Verified archive, both checksums and expanded application.")
+        if args.prg_only:
+            data = data[offset:offset+PROGRAM_SIZE]
     if args.verify:
         require(read_file(args.verify, len(data), exact=True) == data,
-                f"{args.verify} does not match the rebuilt archive")
+                f"{args.verify} does not match the rebuilt file")
         print(f"Verified {args.verify} byte for byte. No files written.")
     elif args.dry_run:
         print("Dry run complete. No files written.")
@@ -428,7 +435,9 @@ def main(argv=None):
         require(read_file(output, len(data), exact=True) == data,
                 f"Saved file verification failed for {output}")
         print(f"Created {output} ({len(data):,} bytes).")
-        if args.make_patch is None:
+        if args.prg_only:
+            print(r"Program only. For an existing bootable CF setup, use ROLAND\FANX.PRG.")
+        elif args.make_patch is None:
             print(r"Update built successfully. Copy to ROLAND\LINE\fanx.bin on your CF card "
                   "and power on your Fantom-XR with the card inserted to update.")
 

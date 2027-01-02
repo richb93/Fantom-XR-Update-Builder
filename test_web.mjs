@@ -6,7 +6,10 @@ const {build,patch}=vm.runInThisContext(read('docs/patch.js','utf8')+'\n'+
 assert.deepEqual(patch,new Uint8Array(read('v300.patch')));
 const stock=new Uint8Array(read(process.argv[2]));
 const output=await build(stock,patch,console.log);
-assert.deepEqual(output,new Uint8Array(read(process.argv[3])));
+const reference=new Uint8Array(read(process.argv[3]));
+assert.deepEqual(output.archive,reference);
+assert.deepEqual(output.program,reference.subarray(0x6D9CFD,-10));
+if (process.argv[4]) assert.deepEqual(output.program,new Uint8Array(read(process.argv[4])));
 assert.deepEqual(stock,new Uint8Array(read(process.argv[2])));
 patch[200]^=1;
 await assert.rejects(build(stock,patch),/Patch verification/);

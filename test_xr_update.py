@@ -25,7 +25,7 @@ def check(condition, reason):
 
 def check_messages(result, args):
     wrote_update = result.returncode == 0 and not any(
-        flag in args for flag in ('--dry-run', '--verify', '--make-patch'))
+        flag in args for flag in ('--dry-run', '--verify', '--make-patch', '--prg-only'))
     text = result.stdout + result.stderr
     check(text.count('Update built successfully.') == int(wrote_update), 'unexpected success count')
     if wrote_update:
@@ -116,7 +116,16 @@ def auto(folder, stock):
     invoke()
     check(sha256(output.read_bytes()).hexdigest() == OUTPUT, 'auto mode')
     target = folder / 'FANX.PRG'
-    target.write_bytes(output.read_bytes()[0x6D9CFD:-10])
+    output.unlink()
+    invoke('--prg-only')
+    check(not output.exists(), 'PRG-only mode also wrote the installer')
+    check(sha256(target.read_bytes()).hexdigest() == PROGRAM, 'wrong program output')
+    invoke('--prg-only', reject=True)
+    invoke('--prg-only', '--verify', target.name)
+    invoke('--prg-only', '--make-patch', target.name, '-o', 'bad.patch', reject=True)
+    invoke()
+    check(target.read_bytes() == output.read_bytes()[0x6D9CFD:-10], 'PRG differs from installer')
+    print('PASS standalone PRG, verification, overwrite refusal and archive comparison.')
     authored = folder / 'test.patch'
     invoke(source.name, '--make-patch', target.name, '-o', authored.name)
     check(authored.is_file(), 'patch creation')

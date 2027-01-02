@@ -1,13 +1,15 @@
 "use strict";
 const get = id => document.getElementById(id);
-const input=get('file'), save=get('save');
+const input=get('file'), save=get('save'), program=get('program');
 const report = message => { get('status').textContent=message; };
 input.value='';
 input.onchange=async () => {
   const file=input.files[0];
   get('ready').hidden=true;
-  if (save.href) URL.revokeObjectURL(save.href);
-  save.removeAttribute('href');
+  for (const link of [save,program]) {
+    if (link.href) URL.revokeObjectURL(link.href);
+    link.removeAttribute('href');
+  }
   input.value='';
   if (!file) return report('Waiting for the original update.');
   input.disabled=true;
@@ -18,7 +20,9 @@ input.onchange=async () => {
     report('Checking the original update…');
     const patch=Uint8Array.from(atob(patch64),c=>c.charCodeAt(0));
     const result=await build(new Uint8Array(await file.arrayBuffer()),patch,report);
-    save.href=URL.createObjectURL(new Blob([result],{type:'application/octet-stream'}));
+    const downloadURL=bytes=>URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+    save.href=downloadURL(result.archive);
+    program.href=downloadURL(result.program);
     get('ready').hidden=false;
     report('Update built successfully.');
   } catch (error) {

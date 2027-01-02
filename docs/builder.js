@@ -103,5 +103,5 @@ async function build(stock, patch, report=()=>{}) {
   check(await hash(result)===resultHash);
   const decoded=replay(result.subarray(offset,offset+packedSize));
   check(decoded.every((byte,i)=>byte===raw[i]));
-  return result;
+  return {archive:result, program:result.subarray(offset,offset+packedSize)};
 }
